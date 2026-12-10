@@ -1,0 +1,68 @@
+# Brand C brand book (P0-04).
+# Sources: Docs/Discharge PRD.md, Docs/creator_business_ai_marketing_system_blueprint.md (section 3.3).
+# status stays "draft" until Dev approves it. After approval, any change must bump guide_version.
+# Items marked "proposed" or "open" are not decided yet.
+
+id = "x_bip"
+name = "Build in public"
+platform = "x"
+guide_version = 1
+status = "draft"
+
+series = [
+  "What I Built Today",
+  "Weekly Build Log",
+  "Feature Decision / Trade-off",
+  "AI Tool Experiment",
+  "Workflow Before vs. After",
+  "Product Lesson from a Mistake",
+  "UI/UX or Development Breakdown",
+  "What I Learned Building [Project]",
+]
+
+banned_claims = [
+  "Invented releases, features, users, customers, revenue, metrics, screenshots, testimonials, blockers or progress.",
+  "Any claim about Dev's work that is not backed by an input Dev supplied or authorised.",
+]
+
+[persona]
+name = "Dev"
+type = "Dev's own account, in Dev's own voice"  # PRD recommended; open: confirm
+positioning = "A credible, interesting build-in-public presence sharing real work, experiments, technical lessons, business observations and personal learning."
+audience = "Builders, indie hackers, AI and SaaS people"
+goal = "1,000 followers, then 5,000, then 10,000 (an ambition, not a forecast)"
+
+[voice]
+traits = ["Dev's own voice; to be refined with Dev"]
+do = [
+  "Draft only from Dev's real inputs: Telegram notes, voice notes, commits, merged PRs, release notes, screenshots.",
+  "Sharpen and structure the wording without changing the facts.",
+  "Ask Dev one clear question when an update lacks evidence.",
+]
+avoid = [
+  "Exposing confidential code, credentials, customer data or private business information.",
+]
+
+# Confirmed mix (percent of posts) across a meaningful sample, not every day.
+[mix]
+apps_saas_projects_and_progress = 30
+ai_tools_and_automation = 25
+product_building_and_tech = 20
+business_and_growth = 15
+creator_economy_and_personal = 10
+
+[purpose]
+max_conversion_share = 0.0  # no direct sales on X unless an offer is approved later
+
+[schedule]
+timezone = "Asia/Kolkata"
+posts_per_day = [1, 1]
+slots = []  # open: one fixed slot when Dev's audience is online
+evergreen_buffer = [2, 3]  # lessons, opinions or tool notes kept ready as fallbacks
+
+[disclosures]
+affiliate = "#ad"  # only if a post ever carries a paid or affiliate link
+
+[posting]
+max_chars = 280  # unless the account has Premium
+links_in_self_reply = true  # a post with a URL costs $0.20 vs $0.015 without
