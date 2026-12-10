@@ -5,6 +5,8 @@ One AI marketing engine that runs three creator brands (two AI influencers on In
 | Folder | What it holds |
 | --- | --- |
 | `worker/` | Python worker: task queue, agents, pipeline, publishers (uv project) |
+| `dashboard/` | Next.js approval dashboard (pnpm project) |
+| `brands/` | Brand books, one TOML file per brand, loaded into the `brands` table |
 | `supabase/` | Supabase CLI config and SQL migrations (`supabase/migrations/`) |
 
 ## Worker
@@ -37,3 +39,24 @@ Migrations are forward-only SQL files in `supabase/migrations/`. To apply them t
 supabase link --project-ref <project-ref>
 supabase db push
 ```
+
+Then load the brand books (rerun after editing a file in `brands/`; a changed guide needs a higher `guide_version`):
+
+```powershell
+cd worker
+$env:DATABASE_URL = "<connection string>"
+uv run python -m discharge.brands
+```
+
+## Dashboard
+
+Requires Node 24 and pnpm. Put the database connection string in `dashboard/.env.local` as `DATABASE_URL=...`; without it, the dashboard shows a "Database not connected" card.
+
+```powershell
+cd dashboard
+pnpm install
+pnpm dev
+pnpm lint
+```
+
+The dashboard has no login yet, so it refuses to start on Vercel or Render until Supabase Auth is added (task P3-02). CI builds it and loads every page against a seeded Postgres.

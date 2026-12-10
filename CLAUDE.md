@@ -4,7 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repo (GitHub `Dev-Narola/Discharge-`) holds **planning documents only. There is no code yet and no build, lint or test commands.** Everything below describes the planned system. Once code exists, check these notes against it and update them.
+This repo (GitHub `Dev-Narola/Discharge-`, **public**, SHA-256 object format) is in Phase 0. Built so far:
+
+- `worker/`: uv project with the brand-book loader (`discharge/brands.py`) and pytest tests.
+- `supabase/migrations/`: the core schema (10 tables, RLS on with no policies).
+- `brands/`: draft brand books, one TOML file per brand (`status = "draft"` until Dev approves them).
+- `dashboard/`: Next.js shell with the Home (Queue) and Brands screens.
+- `.github/workflows/ci.yml`: CI for the worker and the dashboard.
+
+Everything else below describes the planned system. As more code lands, check these notes against it and update them.
 
 Project docs are in `Docs/`; persona source material is in `Identity/`.
 
@@ -32,7 +40,7 @@ One AI marketing engine runs three separate creator brands. It produces 2 to 3 I
 
 ## Planned architecture
 
-A monorepo with these parts: `worker/` (Python 3.12+), `dashboard/` (Next.js App Router + Tailwind + shadcn/ui), `creative/` (ComfyUI workflow JSON, LoRA configs, templates), `db/migrations/` (Supabase CLI, forward-only), `brands/` (versioned brand books, also loaded into the DB), and `render.yaml`.
+A monorepo with these parts: `worker/` (Python 3.12+), `dashboard/` (Next.js 16 App Router + Tailwind 4), `creative/` (ComfyUI workflow JSON, LoRA configs, templates), `supabase/migrations/` (Supabase CLI, forward-only; the docs call it `db/migrations/`), `brands/` (versioned brand books, also loaded into the DB), and `render.yaml`. `creative/` and `render.yaml` do not exist yet.
 
 How the parts connect:
 
@@ -82,9 +90,43 @@ The goal is for Dev to get from "queue ready" to "all approved" in under 30 minu
   - An empty queue shows a lime "ALL CLEAR" screen.
   - Unknown values show as `[—]`, never as sample numbers.
 
-## Planned commands and testing
+How the dashboard is built:
 
-The only command the docs name is `make run-worker`, for running the worker locally. The planned test levels, all using pytest:
+- The design tokens (colours, radii, font stack) are in `dashboard/app/globals.css` as Tailwind theme values (`bg-graphite`, `text-smoke`, `rounded-card`, ...). Shared pieces are in `dashboard/app/ui.tsx` (`Card`, `LargeTitle`), the nav is `dashboard/app/nav.tsx`, and the database client is `dashboard/lib/db.ts`.
+- Pages read Postgres server-side with the `postgres` package through `DATABASE_URL`, connecting as table owner. So RLS does not apply to the dashboard yet; it shows all brands, which is fine while Dev is the only user.
+- **There is no login yet.** `lib/db.ts` throws on Vercel or Render, so the dashboard cannot be deployed until Supabase Auth (P3-02) is added.
+- `cacheComponents` is on, so database reads sit inside `<Suspense>` after `connection()` or `await searchParams`.
+- Read `dashboard/AGENTS.md` and the docs in `dashboard/node_modules/next/dist/docs/` before changing Next.js code: Next 16 differs from older versions.
+- The nav only lists screens that exist. Add Reports, Settings and Review to `nav.tsx` as they are built.
+
+## Commands
+
+There is no Makefile (`make` is not installed on Dev's machine). Dev's machine has 8 GB of RAM with little free, so do not run Docker, and only run the dev server briefly.
+
+```powershell
+# worker (from worker/)
+uv sync
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest                                    # all tests
+uv run pytest tests/test_brands.py::test_brand_books_load   # one test
+uv run python -m discharge.brands                # seed brands/*.toml into DATABASE_URL
+
+# dashboard (from dashboard/)
+pnpm install
+pnpm dev
+pnpm lint
+pnpm exec next typegen; pnpm exec tsc --noEmit   # type check (typegen after adding a route)
+pnpm build
+```
+
+Database tests use the `db` fixture in `worker/tests/conftest.py`. It creates and drops a throwaway database on the server in `TEST_DATABASE_URL`, and skips when that is unset. They run locally only if Dev sets it, and always run in CI (Postgres 17 service). The local Postgres needs a password, which Claude must not handle.
+
+A brand book change that alters the guide must raise `guide_version`, or seeding fails.
+
+## Testing plan
+
+The planned test levels, all using pytest:
 
 - unit tests: queue claiming, state machine guards, compliance rules, idempotent publishing, cost cap
 - agent evals: each role file runs against fixed sample tasks with recorded fixtures

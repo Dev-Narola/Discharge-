@@ -28,3 +28,52 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+
+  dashboard:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: dashboard/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: dashboard/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Migrate, seed brands and add two test items
+        run: |
+          for f in supabase/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qf "$f"; done
+          (cd worker && uv run python -m discharge.brands)
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into content_items
+            (brand_id, state, format, pillar, slot_at, brief) values
+            ('india_beauty', 'awaiting_approval', 'reel', 'skincare_and_beauty', now() + interval '2 hours', '{\"title\": \"CI item\"}'),
+            ('intl_tech', 'scheduled', 'carousel', 'professional', now() + interval '3 hours', '{\"title\": \"CI scheduled\"}')"
+      - name: Lint and build
+        working-directory: dashboard
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm build
+      - name: Smoke test every page against the database
+        working-directory: dashboard
+        run: |
+          pnpm start > server.log 2>&1 &
+          for i in $(seq 30); do curl -sf localhost:3000 > /dev/null && break; sleep 1; done
+          for page in / "/brands?id=india_beauty" "/brands?id=intl_tech" "/brands?id=x_bip"; do
+            curl -sf "localhost:3000$page" > /dev/null
+          done
+          sleep 2
+          cat server.log
+          ! grep -iE "error|⨯" server.log

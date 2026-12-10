@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Apple-style dark UI using the Discharge palette from Docs/Discharge UI-UX.pdf. */
+@theme {
+  --color-midnight: #0a0a0b;
+  --color-graphite: #16161a;
+  --color-smoke: #8a8a8f;
+  --color-lime: #c6ff00;
+  --color-signal: #ff5a36;
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+}
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-midnight text-white antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}
