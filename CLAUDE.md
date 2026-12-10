@@ -13,9 +13,12 @@ Project docs are in `Docs/`; persona source material is in `Identity/`.
 | `Discharge PRD.md` | What to build and why: 3 brands, the 17 agents, approval model, functional requirements FR-1 to FR-12, acceptance tests, disclosure rules, open decisions |
 | `Discharge tech stack and architecture.md` | How to build it: stack, repo layout, worker loop, tool guards, content state machine, cron schedule, SQL schema, publishing APIs |
 | `Discharge implementation plan.md` | Phases P0 to P6, task IDs (`P1-04` = phase 1, task 4), owners, gates G0 to G5, testing strategy |
-| `Discharge UI-UX.pdf` | Dashboard design (Home, Review, Queue, Settings, Brand overview, Reports). Only available as a PDF |
-| `creator_business_ai_marketing_system_blueprint.md` / `.docx` | Dev's original business blueprint, the source the PRD was built from |
-| `Identity/DIYA-SHARMA/`, `Identity/AVA-PAULSON/` | Persona source material (profile PDF and reference portraits) for the two AI influencers. Brand assignment is not stated in the docs; Diya presumably fits Brand A (India), Ava Brand B (international). The folder says "PAULSON" but the PDF says "Poulson", which is not resolved |
+| `Discharge UI-UX.pdf` | Dashboard design system, 5 phone screens, 4 user flows, desktop layout. Only available as a PDF (summary below) |
+| `creator_business_ai_marketing_system_blueprint.md` / `.docx` | Dev's original business blueprint, the source the PRD was built from. Both files hold the same text |
+| `Identity/DIYA-SHARMA/` | **Brand A persona, Diya Sharma**: 24, Indian, beauty, skincare and fashion. The profile PDF covers persona, voice, face-consistency rules, pillar mix (skincare and beauty 35%, fashion 25%, grooming 15%, accessories 15%, lifestyle 10%), series, CTAs and compliance rules. Owned by agent 02 |
+| `Identity/AVA-POULSON/` | **Brand B persona, Ava Poulson**: 25, international, AI and digital-business educator, tagline "Build Smarter. Live Better." The profile PDF covers the same topics as Diya's, plus a reusable persona instruction, an image-consistency prompt, a draft bio and 10 launch ideas. Owned by agent 03 |
+
+Where the docs overlap, they agree on direction. Where they differ on a detail (for example the `content_items` states), follow the architecture doc. The persona profiles mark many details "proposed" (age, language, tagline, bio); treat those like Recommended items. The two persona PDFs are what agent 06 turns into the brand books in `brands/` (task P0-04), and their portraits are the face references for LoRA training (P0-05 to P0-08).
 
 The `.md` docs link to claude.ai artifacts that may be newer than these local copies. Each doc tags its statements as **Confirmed** (Dev decided), **Recommended** (default, can change) or **Open**. Do not treat Recommended or Open items as decided. In particular, do not pick tools or take on costs Dev has not approved.
 
@@ -51,6 +54,33 @@ These come from the PRD and the architecture doc, and the acceptance tests check
 - **Every item needs its disclosures.** Captions carry the AI-generated label. Brand A affiliate posts put the Amazon disclosure in the first lines and on screen in Reels. Compliance (agent 13) is never skipped.
 - **Use only commercially licensed models.** Do not use InstantID, PuLID, IP-Adapter-FaceID (non-commercial InsightFace weights) or FLUX dev weights.
 - **Respect the cost cap** (default $100/month). At 80%, non-essential tasks pause. At 100%, only publishing of already-approved items continues.
+
+## Dashboard design
+
+The goal is for Dev to get from "queue ready" to "all approved" in under 30 minutes, one-handed on a phone.
+
+**Dev's decision (10 Dec 2026): the visual style follows Apple's design language (macOS and iOS dark mode), using the colours from `Discharge UI-UX.pdf`.** This replaces the PDF's brutalist styling (0 radius, 2px borders, hard offset shadows, Space Grotesk and JetBrains Mono). The PDF's screens, content and interaction rules below still apply.
+
+- **Colours (from the PDF):** Midnight `#0A0A0B` (background), Graphite `#16161A` (cards and grouped lists), White `#FFFFFF` (primary text), Smoke `#8A8A8F` (secondary text), Lime `#C6FF00` (the tint colour: approve, passed, live, selected), Signal `#FF5A36` (destructive and errors only).
+- **Apple style:**
+  - System font stack (SF Pro on Apple devices, Inter elsewhere) with tabular numbers.
+  - Large bold page titles.
+  - Rounded continuous corners: about 12px for controls, about 20px for cards.
+  - Hairline separators instead of borders, and soft depth instead of hard shadows.
+  - Translucent blurred bars: a bottom tab bar on phone, a sidebar on desktop.
+  - iOS-style controls: segmented controls, switches, grouped inset lists.
+- **Penta layout (kept from the PDF):** main screens use a bento grid of 1 hero card (the one thing to do now) plus 4 supporting cards.
+- **Sizing:** touch targets of at least 44px, with primary actions in the bottom third on phone. Layout is 2 columns on phone and 4 columns on desktop (max width 1280px).
+- **Brands and status:** brands are told apart by letter and name (`A / INDIA`, `B / INTL`, `C / X`), never by colour. Every status shows a symbol as well as a colour.
+- **Screens:** Home, Review (the asset shown exactly as it will publish, with caption, compliance checks, products and sources), Brands, Reports (weekly review: approve next week's plan plus up to 2 experiments per brand) and Settings (publish mode, auto-publish toggles, accounts, budget, alerts). The phone bottom nav is Queue / Brands / Reports / Settings. The desktop sidebar adds Calendar and Agents & Tasks, with keys A/E/R/X for approve, edit, redo, reject and J/K for next/previous item.
+- **Interaction rules:**
+  - Approve is always a tap, never a swipe; swipe only moves between items.
+  - Every approve shows a 5-second undo, and items can be pulled back until their slot.
+  - Bulk approve is only offered for items with zero flags.
+  - Redo needs a reason chip (face, text, product, tone).
+  - The app installs as a PWA and queues decisions made offline.
+  - An empty queue shows a lime "ALL CLEAR" screen.
+  - Unknown values show as `[—]`, never as sample numbers.
 
 ## Planned commands and testing
 
