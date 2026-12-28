@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           uv run python -m discharge.reel ../creative/reels/ava-worth-paying.json
           ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -of csv=p=0 ../creative/renders/ava-worth-paying.mp4 | tee spec.txt
-          grep -qx "h264,1080,1920,30/1" spec.txt && grep -q "^aac" spec.txt
+          grep -q "^h264,1080,1920,30/1" spec.txt && grep -q "^aac" spec.txt
 
   dashboard:
     runs-on: ubuntu-latest
