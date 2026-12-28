@@ -6,6 +6,7 @@ One AI marketing engine that runs three creator brands (two AI influencers on In
 | --- | --- |
 | `worker/` | Python worker: task queue, agents, pipeline, publishers (uv project) |
 | `dashboard/` | Next.js approval dashboard (pnpm project) |
+| `creative/` | Reel template, Reel scripts and their font; finished videos go to `creative/renders/` (not in git) |
 | `brands/` | Brand books, one TOML file per brand, loaded into the `brands` table |
 | `supabase/` | Supabase CLI config and SQL migrations (`supabase/migrations/`) |
 
@@ -47,6 +48,17 @@ cd worker
 $env:DATABASE_URL = "<connection string>"
 uv run python -m discharge.brands
 ```
+
+## Reels
+
+A Reel is a JSON script in `creative/reels/`: the brand, then scenes with `seconds`, `title`, and optional `lines` and `photo`. Add `"affiliate": true` to show the brand's ad disclosure. Needs Google Chrome and ffmpeg; no GPU.
+
+```powershell
+cd worker
+uv run python -m discharge.reel ../creative/reels/ava-worth-paying.json
+```
+
+The AI-generated label always comes from the brand book, and text that does not fit stops the render.
 
 ## Dashboard
 

@@ -1,0 +1,26 @@
+{
+  "brand": "intl_tech",
+  "scenes": [
+    {
+      "seconds": 3,
+      "photo": "Identity/AVA-POULSON/Glamorous Entrepreneur in Warm Workspace.png",
+      "title": "Is that AI tool worth paying for?"
+    },
+    {
+      "seconds": 4,
+      "title": "1. What weekly task does it replace?",
+      "lines": ["Name one task you repeat", "Can't name one? Skip the tool"]
+    },
+    {
+      "seconds": 4,
+      "title": "2. Is the free plan already enough?",
+      "lines": ["Do one real job on it", "Pay only when you hit a limit"]
+    },
+    {
+      "seconds": 4,
+      "title": "3. Can you leave with your work?",
+      "lines": ["Look for an export button", "Test it before you pay"]
+    },
+    { "seconds": 3, "title": "Save this for your next free trial." }
+  ]
+}

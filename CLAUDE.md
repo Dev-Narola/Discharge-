@@ -10,6 +10,7 @@ This repo (GitHub `Dev-Narola/Discharge-`, **public**, SHA-256 object format) is
 - `supabase/migrations/`: the core schema (10 tables, RLS on with no policies).
 - `brands/`: draft brand books, one TOML file per brand (`status = "draft"` until Dev approves them).
 - `dashboard/`: Next.js shell with the Home (Queue) and Brands screens.
+- `creative/reels/` and `worker/discharge/reel.py`: the Reel renderer (script JSON in, MP4 out) with one sample script.
 - `.github/workflows/ci.yml`: CI for the worker and the dashboard.
 
 Everything else below describes the planned system. As more code lands, check these notes against it and update them.
@@ -40,7 +41,7 @@ One AI marketing engine runs three separate creator brands. It produces 2 to 3 I
 
 ## Planned architecture
 
-A monorepo with these parts: `worker/` (Python 3.12+), `dashboard/` (Next.js 16 App Router + Tailwind 4), `creative/` (ComfyUI workflow JSON, LoRA configs, templates), `supabase/migrations/` (Supabase CLI, forward-only; the docs call it `db/migrations/`), `brands/` (versioned brand books, also loaded into the DB), and `render.yaml`. `creative/` and `render.yaml` do not exist yet.
+A monorepo with these parts: `worker/` (Python 3.12+), `dashboard/` (Next.js 16 App Router + Tailwind 4), `creative/` (ComfyUI workflow JSON, LoRA configs, templates), `supabase/migrations/` (Supabase CLI, forward-only; the docs call it `db/migrations/`), `brands/` (versioned brand books, also loaded into the DB), and `render.yaml`. `creative/` holds only the Reel template so far, and `render.yaml` does not exist yet.
 
 How the parts connect:
 
@@ -48,6 +49,7 @@ How the parts connect:
 - **Each agent is a role file** in `worker/agents/` (`00-cmo.md` ... `16-bip-editor.md`). The file sets `model_tier` (top = Opus, mid = Sonnet, low = Haiku), `allowed_tools`, `output_schema`, `max_turns` and `budget_usd`. The Claude Agent SDK runs it, with tools served from an in-process MCP server.
 - **Only pipeline code changes a `content_items.state`, never an LLM.** The states run `planned → briefed → drafting → in_review → (fix ≤2×) → awaiting_approval → approved/scheduled → publishing → published → measured`, with side states `needs_input`, `publish_failed` and `rejected`. Code must reject any other transition.
 - **Visuals are made in one nightly batch.** `render_batch` starts a GPU running ComfyUI, posts saved workflow JSON to its HTTP API, runs QA (face similarity, artefacts, NSFW, duplicates in the last 60 days), uploads results to Supabase Storage, then stops the GPU. Carousels (Pillow, 1080x1350) and Reels (FFmpeg/MoviePy, Kokoro voice, Whisper captions, 1080x1920) are assembled in Python, outside ComfyUI.
+- **Reels are rendered from code, not by a video model (Dev's decision, 28 Dec 2026).** `discharge/reel.py` fills `creative/reels/reel.html` from a JSON script, captures each frame in headless Chrome and pipes it to ffmpeg, with music synthesised in Python. It needs no GPU. This replaces image-to-video clips (Wan 2.2) as the default in the docs. It cannot make the personas move or talk; whether to add GPU image-to-video for that is Open. In `reel.html`, everything on screen must depend only on `seek(t)`, never on CSS animations or timers, and text goes in through `textContent` because a model writes the scripts.
 - **Dev approves in Telegram** (python-telegram-bot, runs inside the worker) and in the dashboard. The `publish_due` job runs every 5 minutes and posts approved items through the Instagram Graph API and X API v2.
 
 ## Rules the code must keep
@@ -111,6 +113,7 @@ uv run ruff format --check .
 uv run pytest                                    # all tests
 uv run pytest tests/test_brands.py::test_brand_books_load   # one test
 uv run python -m discharge.brands                # seed brands/*.toml into DATABASE_URL
+uv run python -m discharge.reel ../creative/reels/ava-worth-paying.json   # render to creative/renders/ (1 to 2 minutes)
 
 # dashboard (from dashboard/)
 pnpm install
